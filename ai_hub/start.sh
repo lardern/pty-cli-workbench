@@ -9,12 +9,14 @@ export DSH_MOBILE_PROFILE="${AI_HUB_PROFILE:-cwb}"
 export CWB_AI_HUB=1
 export CWB_WORKBENCH_ROOT="$DIR"
 export CWB_PORT="$PORT"
-# Safe first run: suppress MQTT and Cloudflare quick-tunnel auto-start.
-# Other original AI-HUB routes remain configurable in the embedded panel.
+# Match the upstream plugin by default: all original transports are available.
+# Use --offline only when MQTT and Cloudflare quick-tunnel auto-start are unwanted.
 if [ "${1:-}" = "--all-transports" ]; then
   export CWB_AI_HUB_OFFLINE=0
-elif [ "${1:-}" = "--offline" ] || [ $# -eq 0 ]; then
-  export CWB_AI_HUB_OFFLINE="${CWB_AI_HUB_OFFLINE:-1}"
+elif [ "${1:-}" = "--offline" ]; then
+  export CWB_AI_HUB_OFFLINE=1
+elif [ $# -eq 0 ]; then
+  export CWB_AI_HUB_OFFLINE="${CWB_AI_HUB_OFFLINE:-0}"
 else
   echo "用法：$0 [--offline|--all-transports]" >&2
   exit 2

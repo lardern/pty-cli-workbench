@@ -22,7 +22,7 @@ DSH 在这里只承担 Cordis、配对、E2EE、局域网和 AI-HUB 中转的运
 
 - 将 DSH 数据隔离到 `.run/ai-hub/dsh/`，不读取或覆盖正常 DSH 用户配置；
 - 安装锁定依赖；
-- 默认启用 `CWB_AI_HUB_OFFLINE=1`，不自动启动 MQTT 保底线路和 Cloudflare 快速隧道；其他线路只在面板中配置后启用；
+- 默认与原插件一致（`CWB_AI_HUB_OFFLINE=0`），允许 MQTT、Cloudflare 等原始线路按插件默认行为启动；需要限制时显式使用 `--offline`；
 - 将宿主日志写到 `.run/ai-hub/host.log`。
 
 启动后可直接进入工作台的 **设置 → AI-HUB**：查看宿主状态、启动/停止宿主，并在同一页面使用配对面板。远程 PWA 不开放这些本机管理操作。
@@ -45,13 +45,22 @@ http://127.0.0.1:3080/api/relay/panel
 | AI-HUB relay | 面板中配置中转地址，适合异地自动回连 |
 | Tailcat | 插件原有的直连隧道，可在面板管理 |
 | P2P | 局域网/P2P 直连与回退，由原插件自动协商 |
-| MQTT | 原插件的自动档队尾保底线路 |
-| Cloudflare 快速/命名隧道 | 快速隧道或用户自己账号下的固定域名 |
+| MQTT | 原插件的自动档队尾保底线路；默认启动后已确认宿主连接成功 |
+| Cloudflare 快速/命名隧道 | 快速隧道或用户自己账号下的固定域名；快速隧道公网 health 已实测 200 |
 | ZeroNews | 使用对应官方客户端和面板配置 |
 | FRP / 自定义 TCP | 用户自己的穿透服务或固定直连地址 |
 | Tailscale | 将 Mac 的 tailnet 地址作为面板的手动直连地址，与原 PWA 互不冲突 |
 
-默认启动只抑制 MQTT 和 Cloudflare 快速隧道的自动启动。要恢复插件原始的完整自动线路行为：
+默认与原插件一致，MQTT 和 Cloudflare 快速隧道可以按原始行为自动启动。`relayUrl` 在原插件里默认就是空字符串；面板显示“中转隧道未启用”只表示尚未配置 relay，不表示其他公网线路被禁用。
+
+若明确只需要局域网、不希望启动这两类公网服务：
+
+```bash
+./ai_hub/stop.sh
+./ai_hub/start.sh --offline
+```
+
+也可以显式恢复完整线路行为：
 
 ```bash
 ./ai_hub/stop.sh

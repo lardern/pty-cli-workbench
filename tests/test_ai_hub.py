@@ -83,7 +83,7 @@ class AiHubControlTest(unittest.TestCase):
 
 
     def test_start_transport_flags(self):
-        for args, expected in [([], '1'), (['--offline'], '1'), (['--all-transports'], '0')]:
+        for args, expected in [([], '0'), (['--offline'], '1'), (['--all-transports'], '0')]:
             with self.subTest(args=args):
                 with tempfile.TemporaryDirectory() as root:
                     fake = os.path.join(root, 'bin')
