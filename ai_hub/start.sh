@@ -9,15 +9,26 @@ export DSH_MOBILE_PROFILE="${AI_HUB_PROFILE:-cwb}"
 export CWB_AI_HUB=1
 export CWB_WORKBENCH_ROOT="$DIR"
 export CWB_PORT="$PORT"
-# Safe first run: no AI-HUB relay, MQTT fallback or Cloudflare download/tunnel.
-# Set CWB_AI_HUB_OFFLINE=0 only when configuring external routes deliberately.
-export CWB_AI_HUB_OFFLINE="${CWB_AI_HUB_OFFLINE:-1}"
+# Safe first run: suppress MQTT and Cloudflare quick-tunnel auto-start.
+# Other original AI-HUB routes remain configurable in the embedded panel.
+if [ "${1:-}" = "--all-transports" ]; then
+  export CWB_AI_HUB_OFFLINE=0
+elif [ "${1:-}" = "--offline" ] || [ $# -eq 0 ]; then
+  export CWB_AI_HUB_OFFLINE="${CWB_AI_HUB_OFFLINE:-1}"
+else
+  echo "用法：$0 [--offline|--all-transports]" >&2
+  exit 2
+fi
+if [ "${1:-}" = "--all-transports" ]; then
+  echo "全线路模式：恢复原插件的 MQTT/Cloudflare 自动线路；公网服务仍需在面板中显式配置"
+fi
 PROFILE="$DSH_HOME/profiles/$DSH_MOBILE_PROFILE"
 RUN="$DIR/.run/ai-hub"
-PIDFILE="$RUN/host.pid"
+PIDFILE="${AI_HUB_PIDFILE:-$RUN/host.pid}"
 
 if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
   echo "AI-HUB 宿主已在运行（PID $(cat "$PIDFILE")）"
+  if [ "${1:-}" = "--all-transports" ]; then echo "线路模式只在启动时生效；需要切换请先运行 ./ai_hub/stop.sh"; fi
   exit 0
 fi
 if [ ! -f "$PLUGIN_DIR/host.js" ] || [ ! -f "$PLUGIN_DIR/package.json" ]; then

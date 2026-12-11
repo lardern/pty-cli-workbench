@@ -1,5 +1,6 @@
 """AI-HUB 设置页宿主管理接口的窄契约；测试不启动真实 Node 宿主。"""
 import os
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -79,6 +80,42 @@ class AiHubControlTest(unittest.TestCase):
                 with self.assertRaises(ValueError) as caught:
                     AH.api_stop({})
             self.assertNotIn('sensitive-output', str(caught.exception))
+
+
+    def test_start_transport_flags(self):
+        for args, expected in [([], '1'), (['--offline'], '1'), (['--all-transports'], '0')]:
+            with self.subTest(args=args):
+                with tempfile.TemporaryDirectory() as root:
+                    fake = os.path.join(root, 'bin')
+                    os.makedirs(fake)
+                    log = os.path.join(root, 'mode.log')
+                    tools = {
+                        'pnpm': '#!/bin/sh\nexit 0\n',
+                        'curl': '#!/bin/sh\nprintf \'%s\\n\' \'{"ok":true,"service":"dsh-mobile-plugin"}\'\n',
+                        'node': '#!/bin/sh\nprintf \'%s\\n\' "$CWB_AI_HUB_OFFLINE" > "$FAKE_LOG"\n',
+                    }
+                    for name, content in tools.items():
+                        path = os.path.join(fake, name)
+                        with open(path, 'w') as f:
+                            f.write(content)
+                        os.chmod(path, 0o755)
+                    result = subprocess.run(
+                        [os.path.join(ROOT, 'ai_hub', 'start.sh'), *args],
+                        capture_output=True, text=True, timeout=10,
+                        env=dict(os.environ, PATH=fake + ':/usr/bin:/bin', FAKE_LOG=log,
+                                 AI_HUB_PIDFILE=os.path.join(root, 'host.pid'), AI_HUB_DSH_HOME=os.path.join(root, 'dsh')),
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    with open(log) as f:
+                        self.assertEqual(f.read().strip(), expected)
+
+    def test_start_rejects_unknown_transport_argument(self):
+        result = subprocess.run(
+            [os.path.join(ROOT, 'ai_hub', 'start.sh'), '--unknown'],
+            capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('--all-transports', result.stderr)
 
 
 if __name__ == '__main__':
